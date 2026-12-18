@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SentimentAI</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#0d0d0d;--paper:#faf9f6;--cream:#f3f0ea;--rust:#c8432a;--rust2:#e05a3a;
+  --sage:#2d4a3e;--gold:#b8903a;--muted:#8a8680;--border:#e0dbd2;
+}
+body{background:var(--paper);color:var(--ink);font-family:'DM Sans',sans-serif;min-height:100vh;overflow-x:hidden}
+
+/* ── Nav ── */
+nav{display:flex;align-items:center;justify-content:space-between;padding:20px 48px;border-bottom:1px solid var(--border);background:var(--paper)}
+.nav-brand{display:flex;align-items:center;gap:10px}
+.nav-logo{width:34px;height:34px;background:var(--ink);border-radius:8px;display:grid;place-items:center;font-size:16px}
+.nav-name{font-family:'DM Serif Display',serif;font-size:18px;color:var(--ink)}
+.nav-tag{font-size:12px;color:var(--muted);border:1px solid var(--border);padding:4px 12px;border-radius:99px}
+
+/* ── Hero ── */
+.hero{padding:64px 48px 0;display:grid;grid-template-columns:1fr 1fr;gap:80px;max-width:1200px;margin:0 auto}
+.hero-left{padding-bottom:48px}
+.hero-eyebrow{display:flex;align-items:center;gap:8px;margin-bottom:24px}
+.eyebrow-dot{width:8px;height:8px;background:var(--rust);border-radius:50%;animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+.eyebrow-text{font-size:12px;font-weight:500;letter-spacing:2px;text-transform:uppercase;color:var(--rust)}
+.hero-title{font-family:'DM Serif Display',serif;font-size:clamp(2.8rem,4.5vw,4.2rem);line-height:1.05;letter-spacing:-1px;margin-bottom:20px;color:var(--ink)}
+.hero-title em{font-style:italic;color:var(--rust)}
+.hero-desc{font-size:15px;line-height:1.8;color:var(--muted);max-width:380px;margin-bottom:40px;font-weight:300}
+.hero-stats{display:flex;gap:0}
+.stat{padding:16px 28px;border:1px solid var(--border);background:var(--cream)}
+.stat:first-child{border-radius:12px 0 0 12px}
+.stat:last-child{border-radius:0 12px 12px 0}
+.stat+.stat{border-left:none}
+.stat-n{font-family:'DM Serif Display',serif;font-size:1.8rem;color:var(--ink);line-height:1}
+.stat-l{font-size:11px;color:var(--muted);margin-top:3px;font-weight:400}
+
+/* ── Form Panel ── */
+.hero-right{padding-top:8px;padding-bottom:48px}
+.form-card{background:#fff;border:1px solid var(--border);border-radius:20px;padding:32px;box-shadow:0 2px 20px rgba(0,0,0,0.04)}
+.fc-header{margin-bottom:24px}
+.fc-title{font-family:'DM Serif Display',serif;font-size:1.4rem;margin-bottom:4px}
+.fc-sub{font-size:13px;color:var(--muted)}
+.field-label{font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:8px;display:block}
+textarea{
+  width:100%;background:var(--cream);border:1.5px solid var(--border);
+  border-radius:12px;color:var(--ink);font-family:'DM Sans',sans-serif;
+  font-size:14px;line-height:1.8;padding:14px 16px;resize:none;
+  min-height:120px;outline:none;transition:border-color 0.2s,background 0.2s;
+}
+textarea:focus{border-color:var(--rust);background:#fff}
+textarea::placeholder{color:#bbb9b4}
+.examples{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 20px}
+.ex{background:transparent;border:1px solid var(--border);color:var(--muted);
+  font-size:11px;padding:5px 12px;border-radius:99px;cursor:pointer;
+  transition:all 0.15s;font-family:'DM Sans',sans-serif;font-weight:500}
+.ex:hover{border-color:var(--rust);color:var(--rust);background:rgba(200,67,42,0.04)}
+.btn{
+  width:100%;padding:14px;background:var(--ink);color:var(--paper);
+  border:none;border-radius:12px;font-family:'DM Serif Display',serif;
+  font-size:17px;cursor:pointer;transition:all 0.2s;letter-spacing:0.2px;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.btn:hover{background:#1e1e1e;transform:translateY(-1px);box-shadow:0 4px 16px rgba(0,0,0,0.15)}
+.btn:disabled{opacity:0.45;cursor:not-allowed;transform:none;box-shadow:none}
+.btn-arrow{transition:transform 0.2s}
+.btn:hover .btn-arrow{transform:translateX(3px)}
+
+/* ── Loader ── */
+.loader{display:none;margin-top:16px;text-align:center;padding:8px 0}
+.loader-track{height:2px;background:var(--border);border-radius:99px;overflow:hidden;margin-bottom:10px}
+.loader-fill{height:100%;background:var(--rust);border-radius:99px;animation:scan 1.6s ease infinite}
+@keyframes scan{0%{width:0;margin-left:0}50%{width:50%;margin-left:25%}100%{width:0;margin-left:100%}}
+.loader-text{font-size:12px;color:var(--muted)}
+
+/* ── Result ── */
+.result-wrap{margin-top:16px;display:none;animation:rise 0.4s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+.result-card{border-radius:16px;padding:20px;border:1.5px solid}
+.result-card.pos{background:#f6fdf8;border-color:#a3d9b1}
+.result-card.neg{background:#fef6f5;border-color:#f0b8b0}
+
+.rc-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.rc-left{display:flex;align-items:center;gap:12px}
+.rc-icon{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font-size:20px}
+.pos .rc-icon{background:#dcf5e4}
+.neg .rc-icon{background:#fce8e5}
+.rc-label-sm{font-size:10px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:2px}
+.pos .rc-label-sm{color:#2d7a47}
+.neg .rc-label-sm{color:#b83a2a}
+.rc-label{font-family:'DM Serif Display',serif;font-size:1.5rem}
+.pos .rc-label{color:#1e6637}
+.neg .rc-label{color:#9b2d1e}
+.rc-pct{font-family:'DM Serif Display',serif;font-size:2rem;line-height:1}
+.pos .rc-pct{color:#1e6637}
+.neg .rc-pct{color:#9b2d1e}
+
+.rc-bar-track{height:4px;border-radius:99px;overflow:hidden;margin-bottom:8px}
+.pos .rc-bar-track{background:#dcf5e4}
+.neg .rc-bar-track{background:#fce8e5}
+.rc-bar-fill{height:100%;border-radius:99px;width:0%;transition:width 1.2s cubic-bezier(0.4,0,0.2,1)}
+.pos .rc-bar-fill{background:var(--sage)}
+.neg .rc-bar-fill{background:var(--rust)}
+.rc-foot{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+
+/* ── Features ── */
+.features{background:var(--cream);border-top:1px solid var(--border);padding:48px}
+.feat-inner{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.feat{background:#fff;border:1px solid var(--border);border-radius:16px;padding:24px}
+.feat-icon{font-size:22px;margin-bottom:12px}
+.feat-title{font-family:'DM Serif Display',serif;font-size:1.1rem;margin-bottom:6px}
+.feat-desc{font-size:13px;color:var(--muted);line-height:1.7}
+
+/* ── History ── */
+.hist-section{margin-top:20px;display:none}
+.hist-label{font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:10px;display:block}
+.h-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:var(--cream);border:1px solid var(--border);margin-bottom:6px}
+.h-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.h-dot.pos{background:var(--sage)}
+.h-dot.neg{background:var(--rust)}
+.h-txt{flex:1;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h-b{font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;flex-shrink:0}
+.h-b.pos{background:#dcf5e4;color:#1e6637}
+.h-b.neg{background:#fce8e5;color:#9b2d1e}
+
+@media(max-width:800px){
+  .hero{grid-template-columns:1fr;gap:32px;padding:40px 24px 0}
+  .feat-inner{grid-template-columns:1fr}
+  nav{padding:16px 24px}
+  .features{padding:32px 24px}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-brand">
+    <div class="nav-logo">🎬</div>
+    <span class="nav-name">SentimentAI</span>
+  </div>
+  <span class="nav-tag">NLP Projesi · BiLSTM</span>
+</nav>
+
+<div class="hero">
+  <div class="hero-left">
+    <div class="hero-eyebrow">
+      <span class="eyebrow-dot"></span>
+      <span class="eyebrow-text">Model Aktif</span>
+    </div>
+    <h1 class="hero-title">Film yorumlarını<br><em>analiz et</em></h1>
+    <p class="hero-desc">Derin öğrenme tabanlı duygu analizi. IMDB veri seti ile eğitilmiş BiLSTM modeli, İngilizce film ve dizi yorumlarındaki duyguyu tespit eder.</p>
+    <div class="hero-stats">
+      <div class="stat"><div class="stat-n">50K</div><div class="stat-l">Eğitim Verisi</div></div>
+      <div class="stat"><div class="stat-n">%84</div><div class="stat-l">Test Doğruluğu</div></div>
+      <div class="stat"><div class="stat-n">BiLSTM</div><div class="stat-l">Model Mimarisi</div></div>
+    </div>
+  </div>
+
+  <div class="hero-right">
+    <div class="form-card">
+      <div class="fc-header">
+        <div class="fc-title">Yorum Analizi</div>
+        <div class="fc-sub">İngilizce film veya dizi yorumunu girin</div>
+      </div>
+
+      <label class="field-label">Yorum Metni</label>
+      <textarea id="txt" placeholder="This film was absolutely incredible. The performances were outstanding and the story kept me completely engaged..." rows="5"></textarea>
+
+      <div class="examples">
+        <span class="ex" onclick="setEx('p')">👍 Pozitif</span>
+        <span class="ex" onclick="setEx('n')">👎 Negatif</span>
+        <span class="ex" onclick="setEx('m')">🤔 Karışık</span>
+        <span class="ex" onclick="document.getElementById('txt').value=''">✕ Temizle</span>
+      </div>
+
+      <button class="btn" id="btn" onclick="run()">
+        Analiz Et <span class="btn-arrow">→</span>
+      </button>
+
+      <div class="loader" id="loader">
+        <div class="loader-track"><div class="loader-fill"></div></div>
+        <div class="loader-text">Model yorumu analiz ediyor...</div>
+      </div>
+
+      <div class="result-wrap" id="rw">
+        <div class="result-card" id="rc">
+          <div class="rc-top">
+            <div class="rc-left">
+              <div class="rc-icon" id="ri">😊</div>
+              <div>
+                <div class="rc-label-sm">Tespit Edilen Duygu</div>
+                <div class="rc-label" id="rl">Pozitif</div>
+              </div>
+            </div>
+            <div class="rc-pct" id="rp">%0</div>
+          </div>
+          <div class="rc-bar-track"><div class="rc-bar-fill" id="rf"></div></div>
+          <div class="rc-foot"><span>Model güveni</span><span id="rs">Ham skor: —</span></div>
+        </div>
+
+        <div class="hist-section" id="hs">
+          <label class="hist-label">Analiz Geçmişi</label>
+          <div id="hl"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="features">
+  <div class="feat-inner">
+    <div class="feat">
+      <div class="feat-icon">⚡</div>
+      <div class="feat-title">Bidirectional LSTM</div>
+      <div class="feat-desc">Cümleyi hem soldan sağa hem sağdan sola okuyarak bağlamı çok daha iyi yakalar. Olumsuzlama ifadelerinde LSTM'den üstündür.</div>
+    </div>
+    <div class="feat">
+      <div class="feat-icon">🎯</div>
+      <div class="feat-title">%84 Test Doğruluğu</div>
+      <div class="feat-desc">25.000 test yorumu üzerinde ölçülmüş doğruluk. Precision ve recall değerleri dengeli — pozitif ve negatif sınıflarda benzer performans.</div>
+    </div>
+    <div class="feat">
+      <div class="feat-icon">📊</div>
+      <div class="feat-title">Ham Skor Gösterimi</div>
+      <div class="feat-desc">0'a yakın skor güçlü negatif, 1'e yakın güçlü pozitif anlamına gelir. 0.5 eşik değeri sınıf sınırını belirler.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const EX={
+  p:"This movie was an absolute masterpiece. The performances were phenomenal, the cinematography breathtaking, and the story kept me completely engaged from start to finish. One of the best films I have seen in years.",
+  n:"What a complete waste of time. The plot was incoherent, the acting wooden, and the pacing unbearably slow. I nearly walked out halfway through. Save your money and avoid this one entirely.",
+  m:"The film had some genuinely beautiful moments and the lead actress was outstanding. However the second half felt rushed and the ending was deeply unsatisfying. Worth watching once, but do not expect too much."
+};
+const hist=[];
+function setEx(t){document.getElementById('txt').value=EX[t]}
+
+async function run(){
+  const text=document.getElementById('txt').value.trim();
+  if(!text){alert('Lütfen bir yorum girin.');return;}
+  const btn=document.getElementById('btn');
+  btn.disabled=true;
+  document.getElementById('rw').style.display='none';
+  document.getElementById('loader').style.display='block';
+  try{
+    const r=await fetch('/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})});
+    const d=await r.json();
+    if(d.error){alert(d.error);return;}
+    const p=d.positive;
+    const rc=document.getElementById('rc');
+    rc.className='result-card '+(p?'pos':'neg');
+    document.getElementById('ri').textContent=p?'😊':'😞';
+    document.getElementById('rl').textContent=p?'Pozitif':'Negatif';
+    document.getElementById('rp').textContent='%'+d.confidence;
+    document.getElementById('rs').textContent='Ham skor: '+d.score.toFixed(4)+' (0=neg · 1=pos)';
+    document.getElementById('rw').style.display='block';
+    setTimeout(()=>{document.getElementById('rf').style.width=d.confidence+'%'},60);
+    hist.unshift({text,...d});
+    renderHist();
+  }catch(e){alert('Sunucuya bağlanılamadı.');}
+  finally{document.getElementById('loader').style.display='none';btn.disabled=false;}
+}
+
+function renderHist(){
+  if(!hist.length)return;
+  const hs=document.getElementById('hs');
+  hs.style.display='block';
+  document.getElementById('hl').innerHTML=hist.slice(0,5).map(h=>`
+    <div class="h-item">
+      <span class="h-dot ${h.positive?'pos':'neg'}"></span>
+      <span class="h-txt">${h.text.substring(0,85)}${h.text.length>85?'...':''}</span>
+      <span class="h-b ${h.positive?'pos':'neg'}">%${h.confidence}</span>
+    </div>`).join('');
+}
+
+document.getElementById('txt').addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();run();}
+});
+</script>
+</body>
+</html>
